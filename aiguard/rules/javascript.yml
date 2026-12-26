@@ -1,0 +1,34 @@
+rules:
+  - id: js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval runs any code it is given.
+    patterns:
+      - pattern: eval($X)
+      - pattern-not: eval("...")
+  - id: js-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: innerHTML with a variable can allow cross-site scripting. Use textContent.
+    patterns:
+      - pattern: $EL.innerHTML = $X
+      - pattern-not: $EL.innerHTML = "..."
+  - id: js-sql-built-from-string
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: SQL query built from a string. Use placeholders.
+    pattern-either:
+      - pattern: $DB.query("..." + $X, ...)
+      - pattern: $DB.query(`...${$X}...`, ...)
+  - id: js-command-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Shell command built from a variable. Use execFile with an argument list.
+    pattern-either:
+      - pattern: exec("..." + $X, ...)
+      - pattern: exec(`...${$X}...`, ...)
+  - id: js-tls-check-disabled
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: TLS certificate checking is turned off.
+    pattern: "{..., rejectUnauthorized: false, ...}"

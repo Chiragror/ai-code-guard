@@ -1,0 +1,43 @@
+rules:
+  - id: sql-built-from-string
+    languages: [python]
+    severity: ERROR
+    message: SQL query built from a string. Use parameters, e.g. execute(sql, (value,)).
+    pattern-either:
+      - pattern: $DB.execute(f"...", ...)
+      - pattern: $DB.execute("..." + $X, ...)
+      - pattern: $DB.execute("..." % $X, ...)
+      - pattern: $DB.execute("...".format(...), ...)
+      - pattern: |
+          $Q = f"...{$V}..."
+          ...
+          $DB.execute($Q)
+      - pattern: |
+          $Q = "..." + $V
+          ...
+          $DB.execute($Q)
+  - id: flask-debug-enabled
+    languages: [python]
+    severity: ERROR
+    message: Flask debug mode lets an attacker run code. Turn it off.
+    pattern: $APP.run(..., debug=True, ...)
+  - id: jwt-signature-not-checked
+    languages: [python]
+    severity: ERROR
+    message: JWT is decoded without checking the signature.
+    pattern: 'jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'
+  - id: path-from-user-input
+    languages: [python]
+    severity: ERROR
+    message: File path comes from user input, so other files could be read.
+    mode: taint
+    pattern-sources:
+      - pattern: flask.request.$ANY.get(...)
+      - pattern: request.$ANY.get(...)
+    pattern-sinks:
+      - pattern: open(...)
+      - pattern: flask.send_file(...)
+      - pattern: send_file(...)
+    pattern-sanitizers:
+      - pattern: werkzeug.utils.secure_filename(...)
+      - pattern: secure_filename(...)
