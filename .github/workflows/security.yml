@@ -1,0 +1,17 @@
+name: AI Code Guard
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      # samples/ and tests/ hold deliberately bad code
+      - run: python -m aiguard.cli . --no-llm --exclude samples --exclude tests -o report.md
+      - if: always()
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
